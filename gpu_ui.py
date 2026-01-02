@@ -22,6 +22,17 @@ class JaesooGPUApp(ctk.CTk):
         self.title("JAESOO : VIRAL RESONANCE PRO")
         self.geometry("1400x900") # 레이아웃 확보를 위해 창 크기 확대
         
+        # 윈도우 아이콘 설정 (Window Icon - Title bar)
+        try:
+            icon_path = os.path.join(os.path.dirname(__file__), "assets/logo.png")
+            if os.path.exists(icon_path):
+                # Windows에서는 .ico가 권장되나, Tkinter의 iconphoto를 통해 PNG 사용 가능
+                img = Image.open(icon_path)
+                photo = ctk.CTkImage(light_image=img, dark_image=img)
+                self.after(200, lambda: self.iconphoto(False, photo._light_image))
+        except Exception as e:
+            print(f"⚠️ 아이콘 로드 실패: {e}")
+
         # 컬러 팔레트 설정 (Premium Palette)
         self.neon_teal = "#24f3ff"
         self.neon_pink = "#ff3b99"
