@@ -1,0 +1,19 @@
+{
+    "paths": {
+        "input_dir": "input_news",
+        "output_dir": "output_assets",
+        "log_dir": "logs"
+    },
+    "engine_settings": {
+        "vocal_gender": "Female"
+    },
+    "automation": {
+        "polling_interval_seconds": 10
+    },
+    "premium_api": {
+        "nanobanana_pro": {
+            "enabled": true,
+            "api_key": "USE_ENV_OR_WEB_UI"
+        }
+    }
+}

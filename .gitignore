@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+ENV/
+
+# Build
+build/
+dist/
+*.spec
+
+# Installer
+installer_output/
+*.iss
+
+# Environment
+.env
+
+# Assets/Output
+output_assets/
+logs/
+
+# IDE
+.vscode/
+.idea/
