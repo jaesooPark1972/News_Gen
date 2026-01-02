@@ -20,9 +20,8 @@ call .venv\Scripts\activate
 echo 🏗️ [Phase 1] Checking dependencies...
 pip install -r requirements.txt >nul 2>&1
 
-echo 🚀 [Launch] Starting Jaesoo Web Server...
-echo 🌍 Access at: http://localhost:8000
-python web_app.py
+echo 🚀 [Launch] Starting Jaesoo GPU Maestro...
+python gpu_ui.py
 
 :end
 pause

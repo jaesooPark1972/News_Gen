@@ -69,12 +69,12 @@ Google Gemini 2.5 Flash + Nano Banana Pro 기반의 프리미엄 뉴스 쇼츠 �
    - 벡터 렌더링으로 깔끔한 표현
    - 말풍선 내 정확한 한글 배치
 
-### 4. 🖥️ 프리미엄 웹 인터페이스
+### 4. 🖥️ 프리미엄 GPU 데스크탑 인터페이스
 
-- **Pretendard Bold** 폰트 적용
-- 한글 메뉴 및 설명
-- 실시간 생성 모니터링
-- 자동 셧다운 (60초 무활동 시)
+- **CustomTkinter** 기반의 고성능 GUI
+- **Neon Teal & Pink** 프리미엄 다크 모드 테마 적용
+- 실시간 콘솔 로그 및 생성 모니터링
+- 최적화된 GPU 리소스 관리
 
 ---
 
@@ -131,16 +131,13 @@ GEMINI_API_KEY=your_api_key_here
 자동으로:
 
 1. 의존성 확인
-2. 웹 서버 시작
-3. 브라우저 자동 오픈 (`http://localhost:8000`)
+2. GPU 데스크탑 UI 실행
 
 ### 방법 2: 수동 실행
 
 ```bash
-.venv\Scripts\python.exe web_app.py
+.venv\Scripts\python.exe gpu_ui.py
 ```
-
-그리고 브라우저에서 `http://localhost:8000` 접속
 
 ### 웹 인터페이스 사용법
 
@@ -216,17 +213,11 @@ output_assets/
 - **Nano Banana (Gemini 2.5 Flash Image)**: 폴백 이미지 생성
 - **Nanobanana Pro TTS**: 한국어 음성 합성
 
-### Backend
+### Backend & Desktop UI
 
-- **FastAPI**: 웹 서버 프레임워크
-- **Uvicorn**: ASGI 서버
+- **CustomTkinter**: 프리미엄 데스크탑 GUI 프레임워크
+- **Pillow**: 고성능 이미지 처리 및 텍스트 오버레이
 - **Python 3.10+**: 코어 언어
-
-### Frontend
-
-- **HTML5 + CSS3**: 웹 인터페이스
-- **JavaScript (Vanilla)**: 클라이언트 로직
-- **Pretendard Font**: 프리미엄 한글 폰트
 
 ### Libraries
 
