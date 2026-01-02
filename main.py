@@ -11,14 +11,18 @@ from core.voice_engine import JaesooVoiceEngine
 # Load environment variables
 load_dotenv()
 
-# Ensure console handles Hangeul properly
-if sys.stdout.encoding != 'utf-8':
-    try:
-        sys.stdout.reconfigure(encoding='utf-8')
-    except AttributeError:
-        # Fallback for older python or specific environments
-        import codecs
-        sys.stdout = codecs.getwriter("utf-8")(sys.stdout.detach())
+# Ensure console handles Hangeul properly (with None-safe checking for Windowed mode)
+try:
+    if sys.stdout and hasattr(sys.stdout, "encoding") and sys.stdout.encoding and sys.stdout.encoding != 'utf-8':
+        try:
+            sys.stdout.reconfigure(encoding='utf-8')
+        except AttributeError:
+            # Fallback for older python or specific environments
+            import codecs
+            sys.stdout = codecs.getwriter("utf-8")(sys.stdout.detach())
+except (AttributeError, TypeError):
+    # If stdout is None or problematic, skip encoding configuration
+    pass
 
 # Helper for PyInstaller paths (needed here too for standalone run)
 def resource_path(relative_path):
@@ -29,6 +33,38 @@ def resource_path(relative_path):
         base_path = os.path.abspath(".")
     return os.path.join(base_path, relative_path)
 
+def get_writable_base_dir():
+    """ Get a writable directory for application data, prioritizing D: drive if possible """
+    app_name = "JAESOO_Resonance"
+    
+    if getattr(sys, 'frozen', False):
+        # 1. Try D: Drive first (User Preference)
+        d_path = os.path.join("D:\\", app_name)
+        try:
+            os.makedirs(d_path, exist_ok=True)
+            test_file = os.path.join(d_path, '.write_test')
+            with open(test_file, 'w') as f: f.write('test')
+            os.remove(test_file)
+            return d_path
+        except:
+            pass
+
+        # 2. Try EXE directory
+        exe_dir = os.path.dirname(sys.executable)
+        try:
+            test_file = os.path.join(exe_dir, '.write_test')
+            with open(test_file, 'w') as f: f.write('test')
+            os.remove(test_file)
+            return exe_dir
+        except:
+            # 3. Last resort: Documents folder
+            docs_path = os.path.join(os.path.expanduser("~"), "Documents", app_name)
+            os.makedirs(docs_path, exist_ok=True)
+            return docs_path
+    else:
+        # Running as script - use current directory
+        return os.getcwd()
+
 class JaesooOrchestrator:
     """
     Jaesoo Master Orchestrator: Comprehensive News-to-Shorts Automation.
@@ -36,6 +72,9 @@ class JaesooOrchestrator:
     """
     
     def __init__(self, config_path=None, api_key_override=None):
+        # Determine writable base directory
+        self.base_dir = get_writable_base_dir()
+
         if config_path is None:
             config_path = resource_path("config/config.json")
             
@@ -52,8 +91,10 @@ class JaesooOrchestrator:
                 "premium_api": {"nanobanana_pro": {"enabled": True, "api_key": "USE_ENV_OR_WEB_UI"}}
             }
         
-        self.input_dir = self.config['paths']['input_dir']
-        self.output_dir = self.config['paths']['output_dir']
+        # Use absolute paths in writable directory
+        self.input_dir = os.path.join(self.base_dir, self.config['paths']['input_dir'])
+        self.output_dir = os.path.join(self.base_dir, self.config['paths']['output_dir'])
+        self.log_dir = os.path.join(self.base_dir, self.config['paths']['log_dir'])
         
         # Determine API Key: Web UI Override > .env > config.json
         self.api_key = api_key_override or os.getenv("GEMINI_API_KEY") or self.config.get('premium_api', {}).get('nanobanana_pro', {}).get('api_key')
@@ -68,32 +109,44 @@ class JaesooOrchestrator:
         self.news_analyzer = JaesooNewsAnalyzer(premium_config=premium_cfg)
         self.voice_engine = JaesooVoiceEngine(premium_config=premium_cfg, gender=self.config['engine_settings'].get('vocal_gender', 'Female'))
         
-        # Ensure directories exist (in the CWD, not in _MEIPASS!)
+        # Ensure directories exist (in the writable Base Directory)
         import zipfile
         self.zipfile = zipfile # For Nanobanana Pro bundling
         os.makedirs(self.input_dir, exist_ok=True)
         os.makedirs(self.output_dir, exist_ok=True)
-        os.makedirs(self.config['paths']['log_dir'], exist_ok=True)
+        os.makedirs(self.log_dir, exist_ok=True)
 
     def log_event(self, message):
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        log_dir = self.config['paths']['log_dir']
-        os.makedirs(log_dir, exist_ok=True)
-        log_file = os.path.join(log_dir, "automation.log")
-        with open(log_file, 'a', encoding='utf-8') as f:
-            f.write(f"[{timestamp}] {message}\n")
-        print(f"🚀 [Orchestrator] {message}")
+        try:
+            os.makedirs(self.log_dir, exist_ok=True)
+            log_file = os.path.join(self.log_dir, "automation.log")
+            with open(log_file, 'a', encoding='utf-8') as f:
+                f.write(f"[{timestamp}] {message}\n")
+        except:
+            pass
+
+        # Safe print that handles None stdout (common in windowed mode)
+        try:
+            print(f"🚀 [Orchestrator] {message}")
+        except (AttributeError, TypeError):
+            pass
 
     def run_forever(self):
-        self.log_event("Jaesoo 'Empathy Maestro' Orchestrator Started...")
+        self.log_event(f"Jaesoo 'Empathy Maestro' Started. Base: {self.base_dir}")
         
         processed_files = set()
         supported_extensions = ('.txt', '.pdf', '.docx', '.doc')
         
         try:
             while True:
-                # 1. Look for News Documents (TXT, PDF, DOCX)
-                all_files = os.listdir(self.input_dir)
+                # 1. Look for News Documents
+                try:
+                    all_files = os.listdir(self.input_dir)
+                except FileNotFoundError:
+                    os.makedirs(self.input_dir, exist_ok=True)
+                    all_files = []
+                
                 news_files = set(f for f in all_files if f.lower().endswith(supported_extensions))
                 
                 for file_name in news_files - processed_files:
@@ -108,7 +161,6 @@ class JaesooOrchestrator:
                         metadata = self.news_analyzer.analyze_with_empathy(raw_content)
                         
                         # Phase 2: Vocal Metamorphosis (WAV)
-                        # The audio now carries the emotional weight extracted by the engine
                         vocal_path = os.path.join(self.output_dir, f"{file_id}_vocal.wav")
                         self.voice_engine.generate_wav(metadata['vocal_script'], vocal_path)
                         
@@ -144,9 +196,8 @@ class JaesooOrchestrator:
                                 zf.write(vocal_path, arcname=f"narration.wav")
                                 for i, imgp in enumerate(image_paths, 1):
                                     zf.write(imgp, arcname=f"images/scene_{i}.png")
-                                # Write report too
                         elif metadata.get('visual_prompts'):
-                            # Fallback: Old format without text overlays
+                            # Fallback: Old format
                             images_dir = os.path.join(self.output_dir, f"{file_id}_images")
                             os.makedirs(images_dir, exist_ok=True)
                             image_paths = []
@@ -161,7 +212,6 @@ class JaesooOrchestrator:
                                 zf.write(vocal_path, arcname=f"narration.wav")
                                 for i, imgp in enumerate(image_paths, 1):
                                     zf.write(imgp, arcname=f"images/scene_{i}.jpg")
-                                # Write report too
                         else:
                             # Local Mode: Single Cover
                             cover_path = os.path.join(self.output_dir, f"{file_id}_cover.jpg")
@@ -176,46 +226,39 @@ class JaesooOrchestrator:
                             thumbnail_path
                         )
                         
-                        # Phase 4: Full Production Report (30-45s Optimized)
+                        # Phase 4: Production Report
                         report_path = os.path.join(self.output_dir, f"{file_id}_production_plan.txt")
                         with open(report_path, 'w', encoding='utf-8') as rf:
-                            rf.write(f"=== Jaesoo Shorts Production Plan (30-45s) ===\n")
+                            rf.write(f"=== Jaesoo Shorts Production Plan ===\n")
                             rf.write(f"Target Duration: 35-40 seconds\n")
-                            rf.write(f"Producer: 나노바나나Pro (Gemini Enhanced)\n" if metadata.get('visual_prompts') else "Producer: Jaesoo Local Engine\n")
-                            rf.write(f"Emotion: {metadata['emotion_key']} ({metadata['profile_desc']})\n\n")
-                            rf.write(f"--- THUMBNAIL STRATEGY ---\n")
-                            rf.write(f"Recommended Title: {metadata['thumbnail_title']}\n")
-                            rf.write(f"Style: Modern Eye-Catching / Neon / High-Contrast\n\n")
+                            rf.write(f"Producer: 나노바나나Pro\n")
+                            rf.write(f"Emotion: {metadata['emotion_key']}\n\n")
                             rf.write(f"--- SCRIPT ---\n")
                             rf.write(metadata['vocal_script'])
                             rf.write("\n\n--- ASSETS ---\n")
                             rf.write(f"Audio: {file_id}_vocal.wav\n")
-                            if metadata.get('visual_prompts'):
-                                rf.write(f"Visuals: {file_id}_images folder (6 scenes)\n")
-                                rf.write(f"Bundle: {file_id}_bundle.zip\n")
-                            else:
-                                rf.write(f"Cover: {file_id}_cover.jpg\n")
-                            rf.write(f"Thumbnail Layout: {file_id}_thumbnail.jpg\n")
+                            rf.write(f"Images: {file_id}_images folder\n")
 
-                        self.log_event(f"🎼 [Masterpiece Ready] {file_id}: Multi-media assets realized.")
+                        self.log_event(f"🎼 [Masterpiece Ready] {file_id}")
                         processed_files.add(file_name)
                         
                     except Exception as e:
-                        self.log_event(f"❌ Resonance Error in {file_name}: {str(e)}")
+                        self.log_event(f"❌ Error in {file_name}: {str(e)}")
                 
-                # 2. Support for Direct Image Stylization
-                image_files = set(f for f in os.listdir(self.input_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg')))
-                for img in image_files - processed_files:
-                    # Previous logic for direct stylization
-                    input_path = os.path.join(self.input_dir, img)
-                    output_path = os.path.join(self.output_dir, f"stylized_{img}")
-                    self.style_transformer.transform_style(input_path, output_path)
-                    processed_files.add(img)
+                # 2. Image Stylization
+                try:
+                    image_files = set(f for f in os.listdir(self.input_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg')))
+                    for img in image_files - processed_files:
+                        input_path = os.path.join(self.input_dir, img)
+                        output_path = os.path.join(self.output_dir, f"stylized_{img}")
+                        self.style_transformer.transform_style(input_path, output_path)
+                        processed_files.add(img)
+                except: pass
 
                 time.sleep(self.config['automation']['polling_interval_seconds'])
                 
         except KeyboardInterrupt:
-            self.log_event("Orchestrator stopped by user.")
+            self.log_event("Orchestrator stopped.")
 
 if __name__ == "__main__":
     orchestrator = JaesooOrchestrator()

@@ -18,6 +18,14 @@ class JaesooGPUApp(ctk.CTk):
     def __init__(self):
         super().__init__()
 
+        # 작업 표시줄 아이콘 강제 적용 (Force Taskbar Icon)
+        try:
+            import ctypes
+            myappid = 'jaesoo.resonance.pro.1.0'
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
+        except:
+            pass
+
         # 윈도우 기본 설정 (Window Config)
         self.title("JAESOO : VIRAL RESONANCE PRO")
         self.geometry("1400x900") # 레이아웃 확보를 위해 창 크기 확대
@@ -61,14 +69,14 @@ class JaesooGPUApp(ctk.CTk):
         self.after(100, self.process_logs)
 
     def _build_sidebar(self):
-        # 사이드바 (Sidebar with Glass edge)
+        # 사이드바 (Sidebar with Neon Glow)
         self.sidebar = ctk.CTkFrame(
             self, 
             width=280, 
             corner_radius=0, 
             fg_color=self.glass_bg,
             border_width=1,
-            border_color=self.glass_border
+            border_color=self.neon_teal # 사이드바도 네온 테두리 적용
         )
         self.sidebar.pack(side="left", fill="y", padx=0, pady=0)
 
@@ -130,9 +138,16 @@ class JaesooGPUApp(ctk.CTk):
         )
         self.gen_button.pack(side="bottom", fill="x", padx=20, pady=(10, 20))
 
-        # 생성된 자산 목록 섹션 (Generated Assets Section)
-        ctk.CTkLabel(self.sidebar, text="생성된 자산 (Generated Assets)", font=ctk.CTkFont(size=14, weight="bold")).pack(anchor="w", padx=20, pady=(20, 5))
-        self.asset_frame = ctk.CTkScrollableFrame(self.sidebar, height=250, fg_color="#0a0a0f", label_text="")
+        # 생성된 자산 목록 섹션 (Generated Assets Section with Neon accent)
+        ctk.CTkLabel(self.sidebar, text="생성된 자산 (Generated Assets)", font=ctk.CTkFont(size=14, weight="bold"), text_color=self.neon_teal).pack(anchor="w", padx=20, pady=(20, 5))
+        self.asset_frame = ctk.CTkScrollableFrame(
+            self.sidebar, 
+            height=250, 
+            fg_color="#0a0a0f", 
+            label_text="",
+            border_width=1,
+            border_color=self.neon_teal # 자산 리스트 테두리
+        )
         self.asset_frame.pack(fill="both", expand=True, padx=15, pady=(0, 10))
         
         self.refresh_assets()
@@ -142,30 +157,51 @@ class JaesooGPUApp(ctk.CTk):
         self.main_content = ctk.CTkFrame(self, fg_color="transparent")
         self.main_content.pack(side="top", fill="both", expand=True, padx=20, pady=20)
 
-        # 상단 입력 섹션 (Top: Input Area with Glass detail)
+        # 상단 입력 섹션 (Top: High-Visibility Input Area)
+        # 네온 테두리와 깊이감 있는 배경으로 시인성 극대화
         self.input_frame = ctk.CTkFrame(
             self.main_content, 
             fg_color=self.glass_bg,
-            border_width=1,
-            border_color=self.glass_border
+            border_width=2,
+            border_color=self.neon_teal # 강조를 위해 네온 테알 적용
         )
         self.input_frame.pack(fill="x", pady=(0, 20))
         
-        ctk.CTkLabel(self.input_frame, text="기사 / 스크립트 입력 (Input)", font=ctk.CTkFont(size=16, weight="bold")).pack(anchor="w", padx=15, pady=10)
-        self.text_input = ctk.CTkTextbox(self.input_frame, height=180, font=ctk.CTkFont(size=13))
+        # 아이콘과 함께 강조된 라벨
+        self.input_label = ctk.CTkLabel(
+            self.input_frame, 
+            text="✨ 마스터피스의 원석을 입력하세요 (Input Article/Script)", 
+            font=ctk.CTkFont(size=16, weight="bold"),
+            text_color=self.neon_teal
+        )
+        self.input_label.pack(anchor="w", padx=15, pady=10)
+        
+        self.text_input = ctk.CTkTextbox(
+            self.input_frame, 
+            height=200, 
+            font=ctk.CTkFont(size=14),
+            fg_color="#050508", # 더 어두운 배경으로 텍스트 집중도 향상
+            border_width=1,
+            border_color="#2a2d3e",
+            activate_scrollbars=True
+        )
         self.text_input.pack(fill="x", padx=15, pady=(0, 15))
+        
+        # 입력 힌트 (Placeholder hint)
+        self.text_input.insert("1.0", "여기에 기사 내용이나 동화 이야기를 붙여넣으세요...")
+        self.text_input.bind("<FocusIn>", lambda e: self._clear_placeholder(e))
 
         # 하단 결과 섹션 (Bottom: Results Area - 메타데이터와 이미지 미리보기)
         # 비율 조정: 텍스트 정보 창을 더 넓게 설정 (7:3 비율 지향)
         self.result_frame = ctk.CTkFrame(self.main_content, fg_color="transparent")
         self.result_frame.pack(fill="both", expand=True)
 
-        # 결과 메타데이터 창 (Left: Metadata & Script Display with Glass effect)
+        # 결과 메타데이터 창 (Left: Metadata & Script Display with Neon effect)
         self.meta_frame = ctk.CTkFrame(
             self.result_frame, 
             fg_color=self.glass_bg,
             border_width=1,
-            border_color=self.glass_border
+            border_color=self.neon_teal # 결과창도 네온 테두리
         )
         self.meta_frame.pack(side="left", fill="both", expand=True, padx=(0, 10))
         
@@ -173,17 +209,23 @@ class JaesooGPUApp(ctk.CTk):
         self.title_label.pack(pady=10, padx=15, anchor="w")
         
         # 감정 분석 및 생성된 스크립트 표시
-        self.script_display = ctk.CTkTextbox(self.meta_frame, font=ctk.CTkFont(size=14, family="Malgun Gothic"), fg_color="#0a0a0f")
+        self.script_display = ctk.CTkTextbox(
+            self.meta_frame, 
+            font=ctk.CTkFont(size=14, family="Malgun Gothic"), 
+            fg_color="#0a0a0f",
+            border_width=1,
+            border_color="#2a2d3e"
+        )
         self.script_display.pack(fill="both", expand=True, padx=15, pady=(0, 15))
 
-        # 이미지 미리보기 창 (Right: Visual Scene Previews with Glass border)
+        # 이미지 미리보기 창 (Right: Visual Scene Previews with Neon border)
         self.image_frame = ctk.CTkScrollableFrame(
             self.result_frame, 
             fg_color=self.glass_bg, 
             width=480, 
             label_text="생성된 장면 (Visual Scenes)",
             border_width=1,
-            border_color=self.glass_border
+            border_color=self.neon_teal # 이미지 창 네온 테두리
         )
         self.image_frame.pack(side="right", fill="both")
         
@@ -192,7 +234,7 @@ class JaesooGPUApp(ctk.CTk):
         self.image_frame.grid_columnconfigure(1, weight=1)
 
     def _build_console(self):
-        # 콘솔 로그 (Console Log with Glass border)
+        # 콘솔 로그 (Console Log with Neon accent)
         self.console = ctk.CTkTextbox(
             self, 
             height=120, 
@@ -200,10 +242,16 @@ class JaesooGPUApp(ctk.CTk):
             text_color="#00ff41", 
             font=ctk.CTkFont(family="Consolas", size=11),
             border_width=1,
-            border_color=self.glass_border
+            border_color=self.neon_teal # 콘솔도 네온 테두리 추가
         )
         self.console.pack(side="bottom", fill="x", padx=20, pady=(0, 20))
         self.log("🚀 시스템 초기화 및 GPU 연결 완료 (System Ready)")
+
+    def _clear_placeholder(self, event):
+        """입력란 클릭 시 힌트 텍스트 제거 (Clear hint on focus)"""
+        current_text = self.text_input.get("1.0", "end-1c")
+        if "여기에 기사 내용이나 동화 이야기를 붙여넣으세요..." in current_text:
+            self.text_input.delete("1.0", "end")
 
     def log(self, message):
         timestamp = datetime.now().strftime("%H:%M:%S")

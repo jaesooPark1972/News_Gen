@@ -30,8 +30,8 @@ class TextOverlayEngine:
         """Download Pretendard Bold font from CDN."""
         print("📥 [Font] Downloading Pretendard Bold font...")
         try:
-            # Use jsdelivr CDN for reliable access
-            url = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/public/static/Pretendard-Bold.otf"
+            # Use fonts-archive CDN for reliable access
+            url = "https://cdn.jsdelivr.net/gh/fonts-archive/Pretendard/Pretendard-Bold.otf"
             response = requests.get(url, timeout=30)
             response.raise_for_status()
             
