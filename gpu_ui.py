@@ -5,7 +5,7 @@ import queue
 import time
 from datetime import datetime
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageTk
 import customtkinter as ctk
 from main import JaesooOrchestrator
 from core.text_overlay import TextOverlayEngine
@@ -28,16 +28,20 @@ class JaesooGPUApp(ctk.CTk):
             if os.path.exists(icon_path):
                 # Windows에서는 .ico가 권장되나, Tkinter의 iconphoto를 통해 PNG 사용 가능
                 img = Image.open(icon_path)
-                photo = ctk.CTkImage(light_image=img, dark_image=img)
-                self.after(200, lambda: self.iconphoto(False, photo._light_image))
+                self.icon_photo = ImageTk.PhotoImage(img)
+                self.after(200, lambda: self.iconphoto(False, self.icon_photo))
         except Exception as e:
             print(f"⚠️ 아이콘 로드 실패: {e}")
 
-        # 컬러 팔레트 설정 (Premium Palette)
-        self.neon_teal = "#24f3ff"
-        self.neon_pink = "#ff3b99"
-        self.deep_bg = "#0f111a"
-        self.glass_bg = "#1a1c29"
+        # 프리미엄 글래스모피어즘 컬러 팔레트 (Premium Glassmorphism Palette)
+        self.neon_teal = "#24f3ff"   # 사이버 테알
+        self.neon_pink = "#ff3b99"   # 프리미엄 핑크
+        self.deep_bg = "#02040a"     # 심해 블랙 (Luxury Deep Background)
+        self.glass_bg = "#0f172a"    # 글래스 베이스 색상
+        self.glass_border = "#1e293b" # 미세한 유리 경계선
+        self.accent_blue = "#38bdf8" # 강조 액센트
+        
+        self.configure(fg_color=self.deep_bg)
 
         # 핵심 엔진 초기화 (Core Engine Initialization)
         self.orchestrator = JaesooOrchestrator()
@@ -46,6 +50,8 @@ class JaesooGPUApp(ctk.CTk):
         # UI State
         self.log_queue = queue.Queue()
         self.is_generating = False
+        self.image_labels = []
+        self.image_count = 0
 
         self._build_sidebar()
         self._build_main_view()
@@ -55,8 +61,15 @@ class JaesooGPUApp(ctk.CTk):
         self.after(100, self.process_logs)
 
     def _build_sidebar(self):
-        # Sidebar Container
-        self.sidebar = ctk.CTkFrame(self, width=280, corner_radius=0, fg_color=self.glass_bg)
+        # 사이드바 (Sidebar with Glass edge)
+        self.sidebar = ctk.CTkFrame(
+            self, 
+            width=280, 
+            corner_radius=0, 
+            fg_color=self.glass_bg,
+            border_width=1,
+            border_color=self.glass_border
+        )
         self.sidebar.pack(side="left", fill="y", padx=0, pady=0)
 
         # 타이틀 및 브랜드 로고 (Title / Brand Logo)
@@ -91,8 +104,7 @@ class JaesooGPUApp(ctk.CTk):
         modes = [
             ("뉴스 브리핑 (News Briefing)", "news"), 
             ("바이럴 쇼츠 (Viral Shorts)", "viral"), 
-            ("감성 스토리 (Emotional Story)", "story"), 
-            ("사이버펑크 정보 (Cyberpunk)", "cyber")
+            ("감성 스토리 (Emotional Story)", "story")
         ]
         for text, val in modes:
             rb = ctk.CTkRadioButton(
@@ -116,15 +128,27 @@ class JaesooGPUApp(ctk.CTk):
             hover_color=self.neon_teal,
             height=45
         )
-        self.gen_button.pack(side="bottom", fill="x", padx=20, pady=20)
+        self.gen_button.pack(side="bottom", fill="x", padx=20, pady=(10, 20))
+
+        # 생성된 자산 목록 섹션 (Generated Assets Section)
+        ctk.CTkLabel(self.sidebar, text="생성된 자산 (Generated Assets)", font=ctk.CTkFont(size=14, weight="bold")).pack(anchor="w", padx=20, pady=(20, 5))
+        self.asset_frame = ctk.CTkScrollableFrame(self.sidebar, height=250, fg_color="#0a0a0f", label_text="")
+        self.asset_frame.pack(fill="both", expand=True, padx=15, pady=(0, 10))
+        
+        self.refresh_assets()
 
     def _build_main_view(self):
         """중앙 메인 작업 영역 구축 (Main Content Area)"""
         self.main_content = ctk.CTkFrame(self, fg_color="transparent")
         self.main_content.pack(side="top", fill="both", expand=True, padx=20, pady=20)
 
-        # 상단 입력 섹션 (Top: Input Area - 뉴스나 기사 붙여넣기)
-        self.input_frame = ctk.CTkFrame(self.main_content, fg_color=self.glass_bg)
+        # 상단 입력 섹션 (Top: Input Area with Glass detail)
+        self.input_frame = ctk.CTkFrame(
+            self.main_content, 
+            fg_color=self.glass_bg,
+            border_width=1,
+            border_color=self.glass_border
+        )
         self.input_frame.pack(fill="x", pady=(0, 20))
         
         ctk.CTkLabel(self.input_frame, text="기사 / 스크립트 입력 (Input)", font=ctk.CTkFont(size=16, weight="bold")).pack(anchor="w", padx=15, pady=10)
@@ -136,8 +160,13 @@ class JaesooGPUApp(ctk.CTk):
         self.result_frame = ctk.CTkFrame(self.main_content, fg_color="transparent")
         self.result_frame.pack(fill="both", expand=True)
 
-        # 결과 메타데이터 창 (Left: Metadata & Script Display)
-        self.meta_frame = ctk.CTkFrame(self.result_frame, fg_color=self.glass_bg)
+        # 결과 메타데이터 창 (Left: Metadata & Script Display with Glass effect)
+        self.meta_frame = ctk.CTkFrame(
+            self.result_frame, 
+            fg_color=self.glass_bg,
+            border_width=1,
+            border_color=self.glass_border
+        )
         self.meta_frame.pack(side="left", fill="both", expand=True, padx=(0, 10))
         
         self.title_label = ctk.CTkLabel(self.meta_frame, text="생성 준비 완료 (Ready to Amplify...)", font=ctk.CTkFont(size=18, weight="bold"), text_color=self.neon_teal)
@@ -147,21 +176,88 @@ class JaesooGPUApp(ctk.CTk):
         self.script_display = ctk.CTkTextbox(self.meta_frame, font=ctk.CTkFont(size=14, family="Malgun Gothic"), fg_color="#0a0a0f")
         self.script_display.pack(fill="both", expand=True, padx=15, pady=(0, 15))
 
-        # 이미지 미리보기 창 (Right: Visual Scene Previews)
-        # 세로 비율이 긴 쇼츠 이미지 특성을 고려하여 너비 조정
-        self.image_frame = ctk.CTkScrollableFrame(self.result_frame, fg_color=self.glass_bg, width=420, label_text="생성된 장면 (Visual Scenes)")
+        # 이미지 미리보기 창 (Right: Visual Scene Previews with Glass border)
+        self.image_frame = ctk.CTkScrollableFrame(
+            self.result_frame, 
+            fg_color=self.glass_bg, 
+            width=480, 
+            label_text="생성된 장면 (Visual Scenes)",
+            border_width=1,
+            border_color=self.glass_border
+        )
         self.image_frame.pack(side="right", fill="both")
-        self.image_labels = []
+        
+        # 그리드 초기화 (Grid layout setup)
+        self.image_frame.grid_columnconfigure(0, weight=1)
+        self.image_frame.grid_columnconfigure(1, weight=1)
 
     def _build_console(self):
-        # 콘솔 로그 (Console Log)
-        self.console = ctk.CTkTextbox(self, height=120, fg_color="#050505", text_color="#00ff41", font=ctk.CTkFont(family="Consolas", size=11))
+        # 콘솔 로그 (Console Log with Glass border)
+        self.console = ctk.CTkTextbox(
+            self, 
+            height=120, 
+            fg_color="#000000", 
+            text_color="#00ff41", 
+            font=ctk.CTkFont(family="Consolas", size=11),
+            border_width=1,
+            border_color=self.glass_border
+        )
         self.console.pack(side="bottom", fill="x", padx=20, pady=(0, 20))
         self.log("🚀 시스템 초기화 및 GPU 연결 완료 (System Ready)")
 
     def log(self, message):
         timestamp = datetime.now().strftime("%H:%M:%S")
         self.log_queue.put(f"[{timestamp}] {message}\n")
+
+    def refresh_assets(self):
+        """출력 폴더를 스캔하여 자산 목록 업데이트 (Refresh the list of generated assets)"""
+        # 기존 자산 목록 초기화
+        for widget in self.asset_frame.winfo_children():
+            widget.destroy()
+        
+        # 기존 이미지 미리보기 그리드 초기화
+        for label in self.image_labels:
+            label.destroy()
+        self.image_labels = []
+        self.image_count = 0
+
+        out_dir = self.orchestrator.output_dir
+        if not os.path.exists(out_dir):
+            return
+
+        # 최신 파일 순으로 정렬 (Sort by latest)
+        items = []
+        for entry in os.scandir(out_dir):
+            if entry.is_file() and entry.name.endswith(".wav"):
+                items.append((entry.name, "audio", entry.path, entry.stat().st_mtime))
+            elif entry.is_dir() and not entry.name.startswith("."):
+                items.append((entry.name, "folder", entry.path, entry.stat().st_mtime))
+        
+        items.sort(key=lambda x: x[3], reverse=True)
+
+        for name, kind, path, _ in items:
+            color = self.neon_teal if kind == "audio" else "#ffcc00"
+            icon = "🎵 " if kind == "audio" else "📁 "
+            
+            btn = ctk.CTkButton(
+                self.asset_frame,
+                text=f"{icon}{name}",
+                font=ctk.CTkFont(size=11),
+                fg_color="transparent",
+                text_color=color,
+                anchor="w",
+                hover_color="#2a2d3e",
+                command=lambda p=path: self.open_asset(p)
+            )
+            btn.pack(fill="x", pady=2)
+
+    def open_asset(self, path):
+        """자산 열기 또는 오디오 재생 (Open folder or play audio)"""
+        try:
+            os.startfile(path)
+            self.log(f"📂 자산 열기 (Opening): {os.path.basename(path)}")
+        except Exception as e:
+            self.log(f"⚠️ 열기 실패: {str(e)}")
 
     def process_logs(self):
         try:
@@ -241,6 +337,9 @@ class JaesooGPUApp(ctk.CTk):
                     self.after(0, lambda p=img_path: self.add_image_preview(p))
 
             self.log(f"✨ [Success] Production Complete: {file_id}")
+            # 자산 목록 새로고침
+            self.after(0, self.refresh_assets)
+            
             # Open output folder
             try:
                 os.startfile(os.path.abspath(self.orchestrator.output_dir))
@@ -260,19 +359,24 @@ class JaesooGPUApp(ctk.CTk):
         self.script_display.insert("1.0", f"[Emotion: {metadata.get('emotion_key', 'Unknown')}]\n\n{metadata.get('vocal_script', '')}")
 
     def add_image_preview(self, img_path):
-        """생성된 이미지를 우측 리스트에 추가 (Showcase image in preview list)"""
+        """생성된 이미지를 우측 2열 그리드에 추가 (Add image to 2-column grid)"""
         try:
             img = Image.open(img_path)
-            # 미리보기 비율 최적화: 쇼츠 9:16 비율 강조를 위해 높이 증가
-            # 실제 이미지는 9:16이므로 미리보기에서도 이를 명확히 보여줌
-            preview_width = 320
+            # 그리드 배치를 위해 너비 조정 (한 줄에 2장씩 보여줌)
+            preview_width = 200
             preview_height = int(preview_width * (16/9))
             
             ctk_img = ctk.CTkImage(light_image=img, dark_image=img, size=(preview_width, preview_height))
             
-            label = ctk.CTkLabel(self.image_frame, image=ctk_img, text="")
-            label.pack(pady=15, padx=10)
+            # 그리드 위치 계산 (0,0 / 0,1 / 1,0 / 1,1 ...)
+            row = self.image_count // 2
+            col = self.image_count % 2
+            
+            label = ctk.CTkLabel(self.image_frame, image=ctk_img, text=f"Scene {self.image_count + 1}", compound="top", font=ctk.CTkFont(size=10))
+            label.grid(row=row, column=col, padx=5, pady=10, sticky="nsew")
+            
             self.image_labels.append(label)
+            self.image_count += 1
             
             # 아래로 자동 스크롤
             self.image_frame._parent_canvas.yview_moveto(1.0)
