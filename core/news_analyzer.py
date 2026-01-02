@@ -184,6 +184,12 @@ class JaesooNewsAnalyzer:
         
         print(f"🌍 [Country] {origin_country} → Costume: {costume_style}")
 
+        # 캐릭터 일관성(Consistent Character)을 위한 고정 외형 정의
+        # 나이, 헤어스타일, 분위기를 고정하여 FaceID 효과 시뮬레이션
+        character_base = "A specific cute Korean character with large expressive eyes, small nose, consistent facial features, light brown short bob hairstyle with bangs"
+        # 모든 장면에 동일하게 적용될 시드 번호 (0~1000000)
+        consistency_seed = 422424 
+
         # 2. Sequential Image Prompts (6 Scenarios) with Speech Bubbles
         visual_prompt_req = f"""
         다음 대본에 맞는 6개의 이미지 프롬프트와 각 이미지에 들어갈 짧은 한글 텍스트를 작성해주세요.
@@ -206,10 +212,10 @@ class JaesooNewsAnalyzer:
         {{
             "scenes": [
                 {{
-                    "prompt": "English image prompt with EMPTY speech bubble (no text), character wearing {costume_style}",
+                    "prompt": "English image prompt: {character_base}, consistently wearing {costume_style}, seed: {consistency_seed}, EMPTY speech bubble at {{position}} (no text), anime style, 9:16 vertical",
                     "text": "한글 텍스트",
-                    "color": "vibrant red" or "bright yellow" or "electric blue" (말풍선 색상),
-                    "position": "top-left" or "top-right" (말풍선 위치)
+                    "color": "말풍선 색상",
+                    "position": "top-left" or "top-right"
                 }},
                 ...
             ]
